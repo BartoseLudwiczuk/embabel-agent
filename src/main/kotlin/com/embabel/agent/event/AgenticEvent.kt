@@ -15,13 +15,10 @@
  */
 package com.embabel.agent.event
 
-import java.time.Instant
+import com.embabel.common.core.types.Timestamped
 
 /**
  * Root of event hierarchy
  * Any event relating to an agent platform
  */
-sealed interface AgenticEvent {
-
-    val timestamp: Instant
-}
+sealed interface AgenticEvent : Timestamped
