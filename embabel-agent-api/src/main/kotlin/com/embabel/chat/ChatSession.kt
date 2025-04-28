@@ -15,21 +15,6 @@
  */
 package com.embabel.chat
 
-fun interface MessageListener {
-    fun onMessage(message: Message)
-}
-
-class MessageSavingMessageListener(
-    private val messageList: MutableList<Message> = mutableListOf()
-) : MessageListener {
-    override fun onMessage(message: Message) {
-        messageList.add(message)
-    }
-
-    fun messages(): List<Message> = messageList.toList()
-
-}
-
 /**
  * Simplest possible conversation session implementation
  */
