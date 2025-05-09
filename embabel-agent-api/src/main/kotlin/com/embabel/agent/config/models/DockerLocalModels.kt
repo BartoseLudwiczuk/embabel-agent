@@ -1,0 +1,142 @@
+/*
+ * Copyright 2024-2025 Embabel Software, Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.embabel.agent.config.models
+
+import com.embabel.common.ai.model.OptionsConverter
+import com.embabel.common.util.ExcludeFromJacocoGeneratedReport
+import jakarta.annotation.PostConstruct
+import org.slf4j.LoggerFactory
+import org.springframework.ai.chat.model.ChatModel
+import org.springframework.ai.model.NoopApiKey
+import org.springframework.ai.openai.OpenAiChatModel
+import org.springframework.ai.openai.OpenAiChatOptions
+import org.springframework.ai.openai.api.OpenAiApi
+import org.springframework.beans.factory.annotation.Value
+import org.springframework.beans.factory.config.ConfigurableBeanFactory
+import org.springframework.context.annotation.Configuration
+import org.springframework.core.env.Environment
+import org.springframework.http.MediaType
+import org.springframework.web.client.RestClient
+import org.springframework.web.client.body
+
+/**
+ * Docker local models
+ * This class will always be loaded, but models won't be loaded
+ * from the Docker endpoint unless the "docker" profile is set.
+ */
+@ExcludeFromJacocoGeneratedReport(reason = "Docker model configuration can't be unit tested")
+@Configuration
+class DockerLocalModels(
+    @Value("\${docker.models.base-url:http://localhost:12434/}")
+    private val baseUrl: String,
+    private val configurableBeanFactory: ConfigurableBeanFactory,
+    private val environment: Environment,
+) {
+    private val logger = LoggerFactory.getLogger(DockerLocalModels::class.java)
+
+    private data class ModelResponse(
+        val `object`: String,
+        val data: List<ModelDetails>
+    )
+
+    private data class ModelDetails(
+        val id: String,
+    )
+
+    private data class Model(
+        val id: String
+    )
+
+    private fun loadModels(): List<Model> =
+        try {
+            val restClient = RestClient.create()
+            val response = restClient.get()
+                .uri("$baseUrl/engines/v1/models")
+                .accept(MediaType.APPLICATION_JSON)
+                .retrieve()
+                .body<ModelResponse>()
+
+            response?.data?.mapNotNull { modelDetails ->
+                // Additional validation to ensure model names are valid
+                Model(
+                    id = modelDetails.id.replace(":", "-").lowercase(),
+
+                    )
+            } ?: emptyList()
+        } catch (e: Exception) {
+            logger.warn("Failed to load models from {}: {}", baseUrl, e.message)
+            emptyList()
+        }
+
+
+    @PostConstruct
+    fun registerModels() {
+        val activeProfiles = environment.activeProfiles
+        if (!environment.activeProfiles.contains(DOCKER_PROFILE)) {
+            logger.info("Docker local models will not be queried as the '{}' profile is not active", DOCKER_PROFILE)
+            return
+        }
+        logger.info("Docker local models will be discovered at {}", baseUrl)
+
+        val models = loadModels()
+        if (models.isEmpty()) {
+            logger.warn("No Docker local models discovered. Check Docker server configuration.")
+            return
+        }
+
+        models.forEach { model ->
+            try {
+                val beanName = "dockerModel-${model.id}"
+                val llmModel = dockerModelOf(model)
+
+                // Use registerSingleton with a more descriptive bean name
+                configurableBeanFactory.registerSingleton(beanName, llmModel)
+                logger.debug("Successfully registered Ollama model {} as bean {}", model.id, beanName)
+            } catch (e: Exception) {
+                logger.error("Failed to register Ollama model {}", model.id, e)
+            }
+        }
+    }
+
+    /**
+     * Docker models are open AI compatible
+     */
+    private fun dockerModelOf(model: Model): ChatModel {
+        val url = "$baseUrl/v1/completions/"
+        return OpenAiChatModel.builder()
+            .openAiApi(
+                OpenAiApi.Builder()
+                    .baseUrl(baseUrl)
+                    .apiKey(NoopApiKey())
+                    .build()
+            )
+            .defaultOptions(
+                OpenAiChatOptions.builder()
+                    .model(model.id)
+                    .build()
+            ).build()
+    }
+
+    private val optionsConverter: OptionsConverter = { options ->
+        OpenAiChatOptions.builder()
+            .temperature(options.temperature)
+            .build()
+    }
+
+    companion object {
+        const val DOCKER_PROFILE = "docker"
+    }
+}

@@ -41,7 +41,7 @@ import org.springframework.web.client.body
 @Configuration
 class OllamaModels(
     @Value("\${spring.ai.ollama.base-url}")
-    private val baseUrl: List<String>,
+    private val baseUrl: String,
     private val configurableBeanFactory: ConfigurableBeanFactory,
     private val environment: Environment,
 ) {
@@ -63,56 +63,56 @@ class OllamaModels(
         val size: Long
     )
 
-    private fun loadModels(): List<Model> {
-        return baseUrl.flatMap { url ->
-            try {
-                val restClient = RestClient.create()
-                val response = restClient.get()
-                    .uri("$url/api/tags")
-                    .accept(MediaType.APPLICATION_JSON)
-                    .retrieve()
-                    .body<ModelResponse>()
+    private fun loadModels(): List<Model> =
+        try {
+            val restClient = RestClient.create()
+            val response = restClient.get()
+                .uri("$baseUrl/api/tags")
+                .accept(MediaType.APPLICATION_JSON)
+                .retrieve()
+                .body<ModelResponse>()
 
-                response?.models?.mapNotNull { modelDetails ->
-                    // Additional validation to ensure model names are valid
-                    if (modelDetails.name.isNotBlank()) {
-                        Model(
-                            name = modelDetails.name.replace(":", "-").lowercase(),
-                            model = modelDetails.name,
-                            size = modelDetails.size
-                        )
-                    } else null
-                } ?: emptyList()
-            } catch (e: Exception) {
-                logger.warn("Failed to load models from {}: {}", url, e.message)
-                emptyList()
-            }
+            response?.models?.mapNotNull { modelDetails ->
+                // Additional validation to ensure model names are valid
+                if (modelDetails.name.isNotBlank()) {
+                    Model(
+                        name = modelDetails.name.replace(":", "-").lowercase(),
+                        model = modelDetails.name,
+                        size = modelDetails.size
+                    )
+                } else null
+            } ?: emptyList()
+        } catch (e: Exception) {
+            logger.warn("Failed to load models from {}: {}", baseUrl, e.message)
+            emptyList()
         }
-    }
+
 
     @PostConstruct
     fun registerModels() {
         val activeProfiles = environment.activeProfiles
-        if (environment.activeProfiles.contains("ollama")) {
-            logger.info("Ollama models will be discovered at {}", baseUrl)
+        if (!environment.activeProfiles.contains(OLLAMA_PROFILE)) {
+            logger.info("Ollama models will not be queried as the '{}' profile is not active", OLLAMA_PROFILE)
+            return
+        }
+        logger.info("Ollama models will be discovered at {}", baseUrl)
 
-            val models = loadModels()
-            if (models.isEmpty()) {
-                logger.warn("No Ollama models discovered. Check Ollama server configuration.")
-                return
-            }
+        val models = loadModels()
+        if (models.isEmpty()) {
+            logger.warn("No Ollama models discovered. Check Ollama server configuration.")
+            return
+        }
 
-            models.forEach { model ->
-                try {
-                    val beanName = "ollamaModel-${model.name}"
-                    val llmModel = ollamaModelOf(model.model)
+        models.forEach { model ->
+            try {
+                val beanName = "ollamaModel-${model.name}"
+                val llmModel = ollamaModelOf(model.model)
 
-                    // Use registerSingleton with a more descriptive bean name
-                    configurableBeanFactory.registerSingleton(beanName, llmModel)
-                    logger.info("Successfully registered Ollama model {} as bean {}", model.name, beanName)
-                } catch (e: Exception) {
-                    logger.error("Failed to register Ollama model {}: {}", model.name, e.message)
-                }
+                // Use registerSingleton with a more descriptive bean name
+                configurableBeanFactory.registerSingleton(beanName, llmModel)
+                logger.debug("Successfully registered Ollama model {} as bean {}", model.name, beanName)
+            } catch (e: Exception) {
+                logger.error("Failed to register Ollama model {}: {}", model.name, e.message)
             }
         }
     }
@@ -121,7 +121,7 @@ class OllamaModels(
         val chatModel = OllamaChatModel.builder()
             .ollamaApi(
                 OllamaApi.builder()
-                    .baseUrl(baseUrl.firstOrNull() ?: throw IllegalStateException("No Ollama base URL configured"))
+                    .baseUrl(baseUrl)
                     .build()
             )
             .defaultOptions(
@@ -136,5 +136,9 @@ class OllamaModels(
             model = chatModel,
             pricingModel = PricingModel.ALL_YOU_CAN_EAT
         )
+    }
+
+    companion object {
+        const val OLLAMA_PROFILE = "ollama"
     }
 }
