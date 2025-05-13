@@ -20,13 +20,15 @@ import com.embabel.common.ai.model.LlmOptions
 import org.springframework.ai.tool.ToolCallback
 
 /**
- * Decorate tools for use on the platform
+ * Decorate tools for use on the platform: for example, to time them and emit events.
  */
 fun interface ToolDecorator {
 
     /**
      * Decorate the tool with some extra information.
      * @param tool The tool to decorate.
+     * @param agentProcess The agent process that is using the tool.
+     * @param llmOptions The LLM options that resulted in the tool being called.
      * @return The decorated tool.
      */
     fun decorate(
