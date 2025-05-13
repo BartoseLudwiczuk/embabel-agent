@@ -15,8 +15,8 @@
  */
 package com.embabel.agent.rag
 
+import com.embabel.common.ai.model.EmbeddingService
 import com.embabel.common.test.ai.FakeEmbeddingModel
-import org.springframework.ai.embedding.EmbeddingModel
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Profile
@@ -25,9 +25,10 @@ import org.springframework.stereotype.Service
 @Configuration
 @Profile("test")
 class FakeEmbeddingConfig {
+
     @Bean
-    fun fakeEmbeddingService(): EmbeddingModel {
-        return FakeEmbeddingModel()
+    fun fakeEmbeddingService(): EmbeddingService {
+        return EmbeddingService("test", "test-provider", FakeEmbeddingModel())
     }
 }
 
