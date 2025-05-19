@@ -22,14 +22,14 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 @JsonClassDescription("Writeup relating to a person's horoscope and relevant news")
 public record Writeup(String text) implements HasContent {
-    
+
     @JsonCreator
     public Writeup(@JsonProperty("text") String text) {
         this.text = text;
     }
-    
+
     @Override
-    public String getText() {
+    public String getContent() {
         return text;
     }
 }
