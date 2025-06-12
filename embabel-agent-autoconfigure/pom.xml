@@ -11,7 +11,12 @@
     <packaging>jar</packaging>
     <name>Embabel Agent Autoconfiguration</name>
     <description>Spring Boot Autoconfigurations for Embabel Agent API(s)</description>
-    
-    
+
+    <dependencies>
+        <dependency>
+            <groupId>com.embabel.agent</groupId>
+            <artifactId>embabel-agent-api</artifactId>
+        </dependency>
+    </dependencies>
 
 </project>
