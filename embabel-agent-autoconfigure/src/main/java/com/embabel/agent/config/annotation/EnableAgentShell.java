@@ -31,5 +31,5 @@ public @interface EnableAgentShell {
      * Optional logging theme for the shell agent.
      * Default is "severance".
      */
-    String loggingTheme() default "severance";
+    LoggingTheme loggingTheme() default LoggingTheme.SEVERANCE;
 }
