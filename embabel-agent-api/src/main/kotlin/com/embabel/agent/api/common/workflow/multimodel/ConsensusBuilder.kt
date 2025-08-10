@@ -19,6 +19,8 @@ import com.embabel.agent.api.common.SupplierActionContext
 import com.embabel.agent.api.common.TransformationActionContext
 import com.embabel.agent.api.common.workflow.WorkFlowBuilderReturning
 import com.embabel.agent.api.common.workflow.WorkflowBuilder
+import com.embabel.agent.api.common.workflow.control.ResultList
+import com.embabel.agent.api.common.workflow.control.ScatterGather
 import com.embabel.agent.api.dsl.AgentScopeBuilder
 import java.util.function.Supplier
 
@@ -82,10 +84,11 @@ class ConsensusBuilder<RESULT : Any>(
     ) : WorkflowBuilder<RESULT>(resultClass) {
 
         override fun build(): AgentScopeBuilder<RESULT> {
-            return Consensus(maxConcurrency = maxConcurrency)
-                .generateConsensus(
+            return ScatterGather(maxConcurrency = maxConcurrency)
+                .forkJoin(
                     generators = generators.map { it::apply } as List<(SupplierActionContext<RESULT>) -> RESULT>,
-                    consensusFunction = consensusFunction,
+                    joinFunction = consensusFunction,
+                    elementClass = resultClass,
                     resultClass = resultClass,
                 )
         }
