@@ -8,7 +8,7 @@
     </parent>
     <artifactId>embabel-agent-platform-autoconfigure</artifactId>
     <packaging>jar</packaging>
-    <name>Embabel Agent Autoconfiguration platform</name>
+    <name>Embabel Agent Autoconfiguration Platform</name>
     <description>Spring Boot Auto-Configuration platform for Embabel Agent API</description>
 
     <dependencies>
