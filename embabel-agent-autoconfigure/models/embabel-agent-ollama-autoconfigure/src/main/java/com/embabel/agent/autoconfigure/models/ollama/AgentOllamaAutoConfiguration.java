@@ -28,7 +28,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Import;
 
 /**
- * Autoconfiguration for Anthropic AI models in the Embabel Agent system.
+ * Autoconfiguration for Ollama AI models in the Embabel Agent system.
  * <p>
  * This class serves as a Spring Boot autoconfiguration entry point that:
  * - Scans for configuration properties in the "com.embabel.agent" package
