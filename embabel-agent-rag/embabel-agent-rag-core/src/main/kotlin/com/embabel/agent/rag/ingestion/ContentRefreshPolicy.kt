@@ -56,19 +56,3 @@ interface ContentRefreshPolicy {
     }
 
 }
-
-/**
- * Never refresh an existing document
- */
-object NeverRefreshExistingDocumentContentPolicy : ContentRefreshPolicy {
-
-    override fun shouldReread(
-        repository: ChunkingContentElementRepository,
-        rootUri: String,
-    ): Boolean = !repository.existsRootWithUri(rootUri)
-
-    override fun shouldRefreshDocument(
-        repository: ChunkingContentElementRepository,
-        root: NavigableDocument,
-    ): Boolean = false
-}
