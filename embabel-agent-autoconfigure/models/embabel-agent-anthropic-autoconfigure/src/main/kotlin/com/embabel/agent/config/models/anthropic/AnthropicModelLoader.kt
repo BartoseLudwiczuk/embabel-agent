@@ -67,7 +67,7 @@ data class AnthropicModelDefinition(
 
 /**
  * Configuration for Anthropic's extended thinking mode.
- *
+ *(in the futur for Gemini 3.0 we will add thinking level when Spring AI will support this feature)
  * @property tokenBudget maximum tokens allocated for thinking
  */
 data class ThinkingConfiguration(
